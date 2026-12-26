@@ -32,6 +32,10 @@ export const getactiverminecraftserver = onRequest(
       .collection("minecraft")
       .where("active", "==", true)
       .get();
+    if (!query.docs[0]) {
+      res.status(404).send("No active server");
+      return;
+    }
     const ref = query.docs[0].ref;
 
     res.json({ ...(await ref.get()).data(), id: ref.id });
@@ -46,9 +50,13 @@ export const startminecraftserver = onRequest(
       return;
     }
 
-    const ref = db
-      .collection("minecraft")
-      .doc(JSON.parse(req.body || {})?.server_name);
+    const body = JSON.parse(req.body || {});
+    if (!body?.server_name) {
+      res.status(400).send("Error: No server information provided.");
+      return;
+    }
+
+    const ref = db.collection("minecraft").doc(body.server_name);
     await ref.update({ active: true });
     const instancesClient = new InstancesClient();
     try {
