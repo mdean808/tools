@@ -7,7 +7,7 @@
  * See a full list of supported triggers at https://firebase.google.com/docs/functions
  */
 
-import { onRequest } from "firebase-functions/v2/https";
+import { onRequest, Request } from "firebase-functions/v2/https";
 import { InstancesClient } from "@google-cloud/compute";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { initializeApp, cert, ServiceAccount } from "firebase-admin/app";
@@ -19,6 +19,11 @@ initializeApp({
 });
 
 const db = getFirestore();
+
+const isAuthorized = (req: Request) => {
+  const token = process.env.AUTHENTICATION_TOKEN;
+  return Boolean(token) && req.header("authorization") === token;
+};
 
 export const getactiverminecraftserver = onRequest(
   { cors: true },
@@ -36,8 +41,10 @@ export const getactiverminecraftserver = onRequest(
 export const startminecraftserver = onRequest(
   { cors: true },
   async (req, res) => {
-    if (req.header("authorization") !== process.env.AUTHENTICATION_TOKEN)
+    if (!isAuthorized(req)) {
       res.status(401).send("Error: Unauthorized.");
+      return;
+    }
 
     const ref = db
       .collection("minecraft")
@@ -63,8 +70,10 @@ export const startminecraftserver = onRequest(
 export const stopminecraftserver = onRequest(
   { cors: true },
   async (req, res) => {
-    if (req.header("authorization") !== process.env.AUTHENTICATION_TOKEN)
+    if (!isAuthorized(req)) {
       res.status(401).send("Error: Unauthorized.");
+      return;
+    }
 
     const query = await db
       .collection("minecraft")
